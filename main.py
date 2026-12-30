@@ -18,6 +18,7 @@
 from fastapi import FastAPI
 from app.controllers.currencies_controller import router
 from app.controllers.exchange_rates_controller import router as exchange_rates_router
+from app.controllers.exchange_controller import router as exchange_controller_router
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -25,3 +26,4 @@ load_dotenv()
 app = FastAPI()
 app.include_router(router)
 app.include_router(exchange_rates_router)
+app.include_router(exchange_controller_router)

@@ -25,6 +25,7 @@ from app.dao import exchange_rate_dao
 from app.services.currency_service import get_currency_by_code
 from app.services.schemas.exchange_rate import ExchangeRateCreateRequest
 
+
 def _to_response(row) -> ExchangeRateResponse:
     id, rate, basecurrencyid, basecurrencycode, \
     basecurrencyfullname, basecurrencysign, targetcurrencyid, targetcurrencycode, targetcurrencyfullname, \

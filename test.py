@@ -19,7 +19,7 @@ from app.services.schemas.exchange_rate import ExchangeRateCreateRequest
 from app.services.exchange_rate_service import update_exchange_rate
 import requests
 
-response = requests.patch("http://127.0.0.1:8000/exchangeRate/EURJPY?rate=90.0")
+response = requests.get("http://127.0.0.1:8000/exchange?from=RUB&to=JPY&amount=100")
 print('response:', response.json())
 print('status_code:', response.status_code)
 print('headers:', response.headers)

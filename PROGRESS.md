@@ -29,12 +29,12 @@
 
 ## Текущая позиция
 
-**Этап по ТЗ:** E → F (курсы почти готовы, переходим к `GET /exchange`).
+**Этап по ТЗ:** F (`GET /exchange`).
 
-Прогресс (23.12):
-- Все 4 роута обменных курсов (`GET /exchangeRates`, `GET /exchangeRate/{pair}`, `POST /exchangeRates`, `PATCH /exchangeRate/{pair}`) написаны, контроллер проверяет `error`, `GET /exchangeRates` проверен через HTTP (200, вложенный JSON).
-- **Мелкий фикс по E:** в `update_exchange_rate` добавить проверку `if not updated_exchange_rate:` → **404** (если валюты есть, а пары нет — сейчас будет `IndexError`).
-- **Следующий большой этап:** F — `GET /exchange?from=...&to=...&amount=...` (3 сценария: прямой, обратный, кросс через USD + `Decimal` + округление до 2 знаков).
+Прогресс (26.12):
+- F.1 принят: прямой курс.
+- F.2 принят: обратный курс + 404, если нет ни прямой, ни обратной пары.
+- **Активное задание F.3:** если нет AB и BA — считать кросс через USD: `rate = курс(USD→B) / курс(USD→A)`.
 
 ---
 
@@ -86,8 +86,8 @@
 | B | Только БД: schema + seed | [x] |
 | C | Python ↔ PostgreSQL (соединение, простой SELECT) | [x] |
 | D | Валюты: GET list, GET by code, POST | [~] D.1b готов; добить D.2–D.3 (4 правки) |
-| E | Обменные курсы | [x] (остался 1 фикс: 404 в PATCH, если пары нет) |
-| F | `GET /exchange` (3 сценария) | [~] следующий шаг |
+| E | Обменные курсы | [x] |
+| F | `GET /exchange` (3 сценария) | [~] F.1 и F.2 ок; сейчас F.3 кросс через USD |
 | G | Слои доведены (тонкий controller) | [~] папки есть, связи service/dao нет |
 | H | CORS + тестовый фронт | [ ] |
 | I | Деплой | [ ] |
@@ -128,13 +128,24 @@
 22. (22.12) Вынесен `sql_execute` в `database.py`, написан `exchange_rate_dao.py`, `find_all_exchange_rates()` проверен через `test.py` (4 курса с `Decimal`). Выдано задание: поправить имя таблицы в INSERT/UPDATE и начать `exchange_rate_service.py`.
 23. (23.12) Дописаны все 4 эндпоинта курсов (controller + service), `GET /exchangeRates` проверен по HTTP (200). Остался фикс 404 в `update_exchange_rate` для несуществующей пары, дальше этап F (`/exchange`).
 
+### 2026-12-25 / 26
+
+24. F.1: схема `ExchangeResponse`, `exchange_service`, контроллер с `Query(alias="from"/"to")`, прямой курс через `Decimal`. Проверено: EUR→JPY 100 → 9000.0, код 200.
+25. Выдано задание **F.2**: сценарий 2 — обратная пара `1 / rate`.
+26. F.2: обратный `JPY→EUR` 100 → 200, `convertedAmount: 1.11`. Осталась проверка «обратной пары тоже нет» → 404.
+27. F.2 закрыт: `if not exchange_rate` после обратного поиска, тест дал 404. Выдано **F.3** — кросс через USD. Сейчас `RUB→JPY` закономерно 404, прямой и обратной пары нет.
+28. По просьбе собраны учебные файлы Docker: `docker-theory.md` (теория) и `docker-plan.md` (план упаковки API). Код проекта под Docker ещё не писали. Текущее задание по API остаётся F.3.
+29. `docker-plan.md` дополнен конкретными командами. `Dockerfile` и `compose.yaml` договорились составлять вместе, с разбором синтаксиса. Из-за того что локальный Postgres слушает только `127.0.0.1`, первый запуск API в контейнере запланирован через `--network host`.
+30. Этапы Docker 0–2 пройдены: учебный nginx, `requirements.txt` через `pip freeze`, `.dockerignore`. Вместе создан `Dockerfile`. Следующий шаг — `docker build -t currency-exchange-api .`
+31. Образ собран, API в контейнере отвечал. Postgres в контейнере + volume проверены. Этап 6: API читал валюты из `currency-db`. Вместе создан `compose.yaml`. Следующий шаг — `docker compose up --build`.
+32. Compose поднимает `api` + `db`, после `down`/`up` валюты на месте. Этап 8: bind mount `main.py` и `app/`, uvicorn `--reload`. Volume `currency-pgdata` помечен `external: true`.
+
 ---
 
 ## Следующие шаги (очередь, не прыгать через два)
 
-1. **Сейчас:** D.2–D.3 — закрыть 4 правки по валютам (`/currency/{code}`, 404, 409 вместо 406, `Form` в POST).
-2. Этап E — обменные курсы (`GET /exchangeRates`, `GET /exchangeRate/{pair}`, `POST`, `PATCH`).
-3. Этап F — `GET /exchange` (3 сценария).
+1. **Сейчас:** F.3 — кросс через USD (`USD→B / USD→A`).
+2. Полировка под ТЗ (Form, URL `/currency/{code}`, ошибки `{"message": "..."}`) + CORS/фронт.
 
 ---
 
@@ -143,3 +154,4 @@
 - Тело `POST`/`PATCH` — form-urlencoded (`Form`), не JSON — так ждёт тестовый фронт.
 - В JSON поле `name`, в БД колонка `FullName`.
 - Удаление (DELETE) сущностей в этой версии не делаем.
+- Docker: теория в `docker-theory.md`, план внедрения в `docker-plan.md`. В плане есть команды по шагам. `Dockerfile` и `compose.yaml` составляем вместе на этапах 3 и 7. Упаковку API начинать после F.3.
